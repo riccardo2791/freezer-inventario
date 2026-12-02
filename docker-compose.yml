@@ -1,0 +1,24 @@
+# Stack per Portainer (Stacks > Add stack > Web editor oppure Repository)
+services:
+  freezer:
+    # Immagine costruita da GitHub Actions (vedi .github/workflows/docker.yml).
+    # Sostituisci TUO-UTENTE con il tuo nome utente GitHub, tutto minuscolo.
+    image: ghcr.io/TUO-UTENTE/freezer-inventario:latest
+    # In alternativa, per costruirla sul server dal repository, commenta "image" e usa:
+    # build: .
+    container_name: freezer
+    restart: unless-stopped
+    ports:
+      - "8086:8080"            # http://IP-DEL-SERVER:8086
+    environment:
+      TZ: Europe/Rome
+      # utente:password separati da virgola. Lascia vuoto per nessun login (solo rete fidata!)
+      USERS: ${FREEZER_USERS}
+      # Facoltativa: con la chiave le frasi le interpreta Claude, senza usa il parser locale
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-haiku-5-5}
+    volumes:
+      - freezer_data:/data     # database SQLite: includilo nel backup restic
+
+volumes:
+  freezer_data:

@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Freezer di casa</title>
+<meta name="theme-color" content="#0e5a86">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg">
+<style>
+/* VOICE: domestico, pratico, rapido da usare in piedi davanti al freezer
+   IDEA: il cassetto del freezer con le etichette di nastro carta scritte a pennarello
+   PICTURE: lo strumento stesso: microfono grande, poi i cassetti per categoria e le etichette
+   COLOUR and TYPE: brina bianca, blu ghiaccio profondo, giallo nastro carta; font di sistema, nomi in stile pennarello
+   LAYOUT: una colonna da telefono, sezioni a cassetto, niente fronzoli */
+:root{color-scheme:light dark;--bg:light-dark(#eef5f9,#0b1820);--card:light-dark(#ffffff,#132630);--ink:light-dark(#0b2a3c,#e4f1f7);--mut:light-dark(#4d6a7a,#93b2c2);--ice:light-dark(#0e5a86,#5fb6e6);--ice2:light-dark(#d6e9f4,#183847);--tape:#f6d65b;--tapeInk:#2a2410;--warn:light-dark(#b3261e,#ff8a80);--line:light-dark(#cfe0ea,#22414f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding:18px max(4vw,14px) 60px}
+h1{font-size:clamp(30px,7vw,42px);line-height:1.05;margin:4px 0 2px;font-weight:800;text-wrap:balance}
+h2{font-size:20px;margin:28px 0 10px;font-weight:800}
+.sub{color:var(--mut);margin:0 0 16px;font-size:15px}
+.voice{background:var(--ice);color:#fff;border-radius:22px;padding:18px;box-shadow:0 10px 30px -12px rgba(14,90,134,.6)}
+.vrow{display:flex;gap:14px;align-items:center}
+.mic{flex:none;width:74px;height:74px;border-radius:50%;border:0;background:#fff;color:var(--ice);display:grid;place-items:center;cursor:pointer}
+.mic svg{width:34px;height:34px}
+.mic.on{background:var(--tape);color:var(--tapeInk);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 12px rgba(246,214,91,.25)}}
+@media(prefers-reduced-motion:reduce){.mic.on{animation:none}}
+.vhint{font-size:15px;line-height:1.4}
+textarea,input,select{font:16px system-ui,sans-serif;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;width:100%}
+.voice textarea{margin-top:14px;min-height:84px;border:0;color:#0b2a3c;background:#fff}
+button{font:600 16px system-ui,sans-serif;min-height:44px;border-radius:12px;border:0;padding:0 16px;cursor:pointer}
+:focus-visible{outline:3px solid var(--tape);outline-offset:2px}
+.b1{background:var(--tape);color:var(--tapeInk)}
+.b2{background:var(--ice2);color:var(--ink)}
+.bw{background:rgba(255,255,255,.18);color:#fff}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.msg{font-size:14px;margin-top:8px;min-height:1em}
+.prev{background:var(--card);color:var(--ink);border-radius:16px;padding:12px;margin-top:12px}
+.pi{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:start;padding:8px 0;border-bottom:1px solid var(--line)}
+.pi:last-of-type{border:0}
+.pi input[type=checkbox]{width:22px;height:22px;margin-top:4px}
+.tag{display:inline-block;font-size:13px;font-weight:800;padding:1px 8px;border-radius:99px;margin-right:6px}
+.tin{background:#d9f2df;color:#14532d}.tout{background:#fde2df;color:#7f1d1d}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0 0}
+.stat{background:var(--card);border-radius:14px;padding:10px 12px}
+.stat b{display:block;font-size:26px;line-height:1.1}
+.stat span{font-size:13px;color:var(--mut)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;scroll-snap-type:x proximity}
+.chip{flex:none;background:var(--card);color:var(--ink);border:1.5px solid var(--line);min-height:40px;border-radius:99px;padding:0 14px;font-size:15px}
+.chip.sel{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip i{font-style:normal;opacity:.7;margin-left:4px}
+.drawer{background:var(--ice2);border-radius:18px;padding:10px 10px 4px;margin-bottom:14px}
+.drawer h3{margin:2px 6px 8px;font-size:16px;display:flex;justify-content:space-between}
+.item{background:var(--card);border-radius:12px;padding:10px 12px;margin-bottom:8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center}
+.lbl{font-family:"Marker Felt","Comic Sans MS","Chalkboard SE",cursive;font-weight:700;font-size:18px;line-height:1.2;background:var(--tape);color:var(--tapeInk);padding:2px 10px;border-radius:3px;display:inline-block;transform:rotate(-1deg);word-break:break-word}
+.meta{font-size:14px;color:var(--mut)}
+.meta .old{color:var(--warn);font-weight:700}
+.qty{font-size:20px;font-weight:800;white-space:nowrap;text-align:right}
+.irow{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.irow button{min-height:40px;font-size:15px;padding:0 12px}
+.edit{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.edit label{font-size:13px;color:var(--mut)}
+.full{grid-column:1/-1}
+.empty{background:var(--card);border-radius:14px;padding:18px;color:var(--mut)}
+details{background:var(--card);border-radius:14px;padding:4px 14px;margin-top:14px}
+summary{font-weight:800;min-height:44px;display:flex;align-items:center;cursor:pointer}
+.log{font-size:14px;border-bottom:1px solid var(--line);padding:6px 0}
+.banner{background:#fff3cd;color:#5c4400;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px;display:none}
+.search{margin:6px 0 6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="banner" class="banner"></div>
+  <h1>Freezer di casa</h1>
+  <p class="sub">Di' cosa metti o togli: lo catalogo e aggiorno l'inventario per tutta la famiglia.</p>
+
+  <section class="voice" aria-label="Registra un movimento">
+    <div class="vrow">
+      <button id="mic" class="mic" aria-label="Detta" title="Detta"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z"/></svg></button>
+      <div class="vhint" id="vhint">Tocca il microfono e parla. Es. «Ho messo due vaschette di ragù da mezzo chilo e un chilo di piselli. Ho tolto le cosce di pollo.»</div>
+    </div>
+    <textarea id="txt" placeholder="…oppure scrivi qui (o usa il microfono della tastiera)"></textarea>
+    <div class="acts">
+      <button id="go" class="b1">Interpreta</button>
+      <button id="clr" class="bw">Pulisci</button>
+    </div>
+    <div class="msg" id="vmsg" role="status"></div>
+    <div id="preview"></div>
+  </section>
+
+  <div class="stats" id="stats"></div>
+
+  <h2 id="soon-h" hidden>Da consumare presto</h2>
+  <div id="soon"></div>
+
+  <h2>Cosa c'è dentro</h2>
+  <input id="q" class="search" type="search" placeholder="Cerca (es. merluzzo)">
+  <div class="chips" id="chips"></div>
+  <div id="list"><div class="empty">Caricamento…</div></div>
+
+  <details id="manual">
+    <summary>Aggiungi a mano</summary>
+    <form id="mform" class="edit" style="padding-bottom:14px">
+      <div class="full"><label for="mname">Cosa</label><input id="mname" required placeholder="Es. filetti di merluzzo"></div>
+      <div><label for="mqty">Quantità</label><input id="mqty" type="number" step="any" min="0" required value="1"></div>
+      <div><label for="munit">Unità</label><input id="munit" list="units" value="pz"></div>
+      <div><label for="mcat">Categoria</label><select id="mcat"></select></div>
+      <div><label for="mdate">Data ingresso</label><input id="mdate" type="date"></div>
+      <div class="full"><label for="mnote">Nota</label><input id="mnote" placeholder="Es. cassetto 2, già porzionato"></div>
+      <div class="full"><button class="b1" type="submit">Aggiungi</button></div>
+    </form>
+  </details>
+
+  <details id="hist">
+    <summary>Storico movimenti</summary>
+    <div id="log"></div>
+    <p><a href="/api/export">Scarica backup (JSON)</a></p>
+  </details>
+</div>
+<datalist id="units"><option>pz</option><option>g</option><option>kg</option><option>porzioni</option><option>vaschette</option><option>buste</option><option>confezioni</option></datalist>
+
+
+<script>
+{
+let CATS=[],CAT={};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let TODAY=new Date().toISOString().slice(0,10);
+const days=s=>Math.max(0,Math.round((new Date(TODAY)-new Date(s))/864e5));
+const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-');return `${+d}/${+m}/${y.slice(2)}`};
+const nq=n=>{if(n==null)return'tutto';n=+n;return Number.isInteger(n)?String(n):String(Math.round(n*1000)/1000).replace('.',',')};
+const cap=s=>s?s[0].toUpperCase()+s.slice(1):'';
+let items=[],moves=[],me='',ai=false,filter='tutti',editing=null,pending=null,listening=false;
+
+async function api(path,method='GET',body){
+  const r=await fetch(path,{method,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'same-origin'});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error||('errore '+r.status));
+  return j;
+}
+async function load(){
+  try{const s=await api('/api/state');
+    if(!CATS.length){CATS=s.cats;CAT=Object.fromEntries(CATS.map(c=>[c.k,c]));$('mcat').innerHTML=CATS.map(c=>`<option value="${c.k}">${esc(c.n)}</option>`).join('');$('mdate').value=s.today;}
+    TODAY=s.today;items=s.items;moves=s.moves;me=s.me;ai=s.ai;banner('');
+    if(editing===null)render();
+  }catch(e){banner('Server non raggiungibile: '+e.message);}
+}
+function banner(t){const b=$('banner');b.textContent=t;b.style.display=t?'block':'none'}
+function isOld(it){const c=CAT[it.cat]||CAT.altro;return days(it.in_date)>c.m*30.4}
+function ageTxt(it){const d=days(it.in_date);return d<1?'oggi':d<45?`${d} giorni`:`${Math.round(d/30.4)} mesi`}
+
+function render(){
+  const q=$('q').value.trim().toLowerCase();
+  const tot=items.length, old=items.filter(isOld);
+  $('stats').innerHTML=`<div class="stat"><b>${tot}</b><span>articoli dentro</span></div><div class="stat"><b>${new Set(items.map(i=>i.cat)).size}</b><span>categorie</span></div><div class="stat"><b style="color:${old.length?'var(--warn)':'inherit'}">${old.length}</b><span>da consumare presto</span></div>`;
+  const cnt=c=>items.filter(i=>i.cat===c).length;
+  $('chips').innerHTML=[`<button class="chip ${filter==='tutti'?'sel':''}" data-f="tutti">Tutto<i>${tot}</i></button>`]
+   .concat(CATS.filter(c=>cnt(c.k)).map(c=>`<button class="chip ${filter===c.k?'sel':''}" data-f="${c.k}">${esc(c.n)}<i>${cnt(c.k)}</i></button>`)).join('');
+  const soon=old.slice().sort((a,b)=>a.in_date<b.in_date?-1:1);
+  $('soon-h').hidden=!soon.length;
+  $('soon').innerHTML=soon.length?`<div class="drawer">${soon.map(card).join('')}</div>`:'';
+  const vis=items.filter(i=>(filter==='tutti'||i.cat===filter)&&(!q||(i.name||'').toLowerCase().includes(q)||(i.note||'').toLowerCase().includes(q)));
+  if(!items.length)$('list').innerHTML=`<div class="empty">Il freezer è vuoto. Detta la prima cosa che ci metti, ad esempio «ho messo 4 hamburger di manzo».</div>`;
+  else if(!vis.length)$('list').innerHTML=`<div class="empty">Niente che corrisponda alla ricerca.</div>`;
+  else $('list').innerHTML=CATS.map(c=>({c,its:vis.filter(i=>(CAT[i.cat]?i.cat:'altro')===c.k)})).filter(g=>g.its.length)
+      .map(g=>`<div class="drawer"><h3><span>${esc(g.c.n)}</span><span class="meta">${g.its.length}</span></h3>${g.its.map(card).join('')}</div>`).join('');
+  $('log').innerHTML=moves.length?moves.slice(0,60).map(m=>`<div class="log"><span class="tag ${m.kind==='in'?'tin':'tout'}">${m.kind==='in'?'Entrato':'Uscito'}</span>${esc(nq(m.qty))} ${esc(m.unit)} · ${esc(m.name)} <span class="meta">— ${fmtD(m.date)} · ${esc(cap(m.by_user))}</span></div>`).join(''):'<p class="meta">Ancora nessun movimento.</p>';
+}
+function card(it){
+  const c=CAT[it.cat]||CAT.altro, ed=editing===it.id;
+  return `<div class="item" data-id="${esc(it.id)}">
+    <div><span class="lbl">${esc(it.name)}</span>
+    <div class="meta">Dentro dal ${fmtD(it.in_date)} · <span class="${isOld(it)?'old':''}">${ageTxt(it)}${isOld(it)?' (oltre '+c.m+' mesi)':''}</span> · ${esc(cap(it.by_user))}${it.note?'<br>'+esc(it.note):''}</div></div>
+    <div class="qty">${esc(nq(it.qty))} <span class="meta">${esc(it.unit)}</span></div>
+    <div class="irow"><button class="b2" data-a="minus">− 1</button><button class="b2" data-a="all">Finito</button><button class="b2" data-a="edit">${ed?'Chiudi':'Modifica'}</button></div>
+    ${ed?`<div class="edit">
+      <div class="full"><label>Nome</label><input data-f="name" value="${esc(it.name)}"></div>
+      <div><label>Quantità</label><input data-f="qty" type="number" step="any" min="0" value="${esc(it.qty)}"></div>
+      <div><label>Unità</label><input data-f="unit" list="units" value="${esc(it.unit)}"></div>
+      <div><label>Categoria</label><select data-f="cat">${CATS.map(x=>`<option value="${x.k}" ${x.k===it.cat?'selected':''}>${esc(x.n)}</option>`).join('')}</select></div>
+      <div><label>Data ingresso</label><input data-f="inDate" type="date" value="${esc(it.in_date)}"></div>
+      <div class="full"><label>Nota</label><input data-f="note" value="${esc(it.note||'')}"></div>
+      <div class="full acts" style="margin:0"><button class="b1" data-a="save">Salva</button><button class="b2" data-a="del">Elimina senza registrare</button></div></div>`:''}
+  </div>`;
+}
+
+$('chips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;filter=b.dataset.f;render();});
+$('q').addEventListener('input',render);
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('.item [data-a]');if(!b)return;
+  const el=b.closest('.item'),id=el.dataset.id,it=items.find(i=>i.id===id),a=b.dataset.a;if(!it)return;
+  try{
+    if(a==='minus'){b.disabled=true;await api(`/api/items/${id}/out`,'POST',{qty:Math.min(1,it.qty)});}
+    else if(a==='all'){b.disabled=true;await api(`/api/items/${id}/out`,'POST',{qty:it.qty});}
+    else if(a==='edit'){editing=editing===id?null:id;render();return;}
+    else if(a==='save'){const g=f=>el.querySelector(`[data-f="${f}"]`).value;const qty=+g('qty');
+      if(qty<=0)await api(`/api/items/${id}/out`,'POST',{qty:it.qty});
+      else await api(`/api/items/${id}`,'PATCH',{name:g('name'),qty,unit:g('unit'),cat:g('cat'),inDate:g('inDate'),note:g('note')});
+      editing=null;}
+    else if(a==='del'){editing=null;await api(`/api/items/${id}`,'DELETE');}
+    await load();
+  }catch(err){$('vmsg').textContent='Errore: '+err.message;b.disabled=false;}
+});
+$('mform').addEventListener('submit',async e=>{
+  e.preventDefault();
+  try{await api('/api/items','POST',{name:$('mname').value.trim(),qty:$('mqty').value,unit:$('munit').value,cat:$('mcat').value,date:$('mdate').value,note:$('mnote').value});
+    $('mname').value='';$('mnote').value='';$('mqty').value=1;await load();}catch(err){$('vmsg').textContent='Errore: '+err.message;}
+});
+
+// ---- dettatura del browser (serve HTTPS)
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,base='';
+if(SR&&window.isSecureContext){rec=new SR();rec.lang='it-IT';rec.interimResults=true;rec.continuous=true;
+  rec.onstart=()=>{listening=true;base=$('txt').value.trim();ui();};
+  rec.onend=()=>{listening=false;ui();};
+  rec.onerror=e=>{$('vmsg').textContent=e.error==='not-allowed'?'Microfono non autorizzato: usa il microfono della tastiera.':'Dettatura interrotta ('+e.error+').';};
+  rec.onresult=e=>{let fin='',tmp='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)fin+=r[0].transcript;else tmp+=r[0].transcript;}
+    if(fin)base=(base?base+' ':'')+fin.trim();$('txt').value=(base+(tmp?' '+tmp:'')).trim();};
+}
+function ui(){$('mic').classList.toggle('on',listening);$('vhint').textContent=listening?'Ti ascolto… tocca di nuovo per finire.':'Tocca il microfono e parla. Es. «Ho messo due vaschette di ragù e un chilo di piselli. Ho tolto le cosce di pollo.»';}
+$('mic').addEventListener('click',()=>{
+  if(!rec){$('vmsg').textContent=window.isSecureContext?'Questo browser non supporta la dettatura: usa il microfono della tastiera.':'La dettatura del browser richiede HTTPS: usa il microfono della tastiera.';$('txt').focus();return;}
+  if(listening)rec.stop();else{try{rec.start();}catch(e){}}
+});
+$('clr').addEventListener('click',()=>{$('txt').value='';base='';pending=null;$('preview').innerHTML='';$('vmsg').textContent='';});
+
+$('go').addEventListener('click',async()=>{
+  const text=$('txt').value.trim();if(!text){$('vmsg').textContent='Prima detta o scrivi qualcosa.';return;}
+  if(listening)rec.stop();
+  $('go').disabled=true;$('vmsg').textContent='Sto interpretando…';
+  try{const r=await api('/api/interpret','POST',{text});
+    pending={text,acts:r.actions.map(a=>({...a,on:!(a.type==='out'&&!a.item)}))};
+    $('vmsg').textContent=r.doubts?'Dubbi: '+r.doubts:'';showPreview();
+  }catch(err){$('vmsg').textContent='Non sono riuscito a interpretare: '+err.message;}
+  $('go').disabled=false;
+});
+function showPreview(){
+  if(!pending||!pending.acts.length){$('preview').innerHTML='<div class="prev">Non ho trovato movimenti nella frase. Prova con «ho messo…» o «ho tolto…».</div>';return;}
+  $('preview').innerHTML=`<div class="prev"><b>Controlla e conferma</b>${pending.acts.map((a,i)=>{
+    const it=a.item&&items.find(x=>x.id===a.item);
+    return `<div class="pi"><input type="checkbox" data-i="${i}" ${a.on?'checked':''} ${a.type==='out'&&!a.item?'disabled':''} aria-label="Includi">
+    <div><span class="tag ${a.type==='in'?'tin':'tout'}">${a.type==='in'?'Entra':'Esce'}</span><b>${esc(nq(a.qty))} ${esc(a.unit)}</b> · ${esc(it?it.name:a.name)}
+    <div class="meta">${a.type==='in'?`<select data-c="${i}" aria-label="Categoria">${CATS.map(x=>`<option value="${x.k}" ${x.k===a.cat?'selected':''}>${esc(x.n)}</option>`).join('')}</select> `:''}${fmtD(a.date)}${a.note?' · '+esc(a.note):''}${a.type==='out'&&!a.item?' · <span class="old">non trovato nel freezer</span>':''}${it?' · ne restano '+esc(nq(Math.max(0,it.qty-(a.qty??it.qty))))+' '+esc(it.unit):''}</div></div></div>`;}).join('')}
+    <div class="acts"><button class="b1" id="ok">Conferma</button><button class="b2" id="ko">Annulla</button></div></div>`;
+}
+$('preview').addEventListener('change',e=>{if(!pending)return;const c=e.target.closest('[data-i]');if(c)pending.acts[+c.dataset.i].on=c.checked;const s=e.target.closest('[data-c]');if(s)pending.acts[+s.dataset.c].cat=s.value;});
+$('preview').addEventListener('click',async e=>{
+  if(e.target.id==='ko'){pending=null;$('preview').innerHTML='';return;}
+  if(e.target.id!=='ok'||!pending)return;
+  e.target.disabled=true;
+  try{const r=await api('/api/apply','POST',{text:pending.text,actions:pending.acts.filter(a=>a.on)});
+    $('vmsg').textContent=`Fatto: ${r.applied} moviment${r.applied===1?'o':'i'} registrat${r.applied===1?'o':'i'}.`;
+    pending=null;$('preview').innerHTML='';$('txt').value='';base='';await load();
+  }catch(err){$('vmsg').textContent='Errore: '+err.message;e.target.disabled=false;}
+});
+
+ui();load();
+setInterval(()=>{if(!document.hidden&&!pending)load();},15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load();});
+}
+</script>
+</body>
+</html>
