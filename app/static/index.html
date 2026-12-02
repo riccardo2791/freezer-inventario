@@ -73,13 +73,30 @@ summary{font-weight:800;min-height:44px;display:flex;align-items:center;cursor:p
 .log{font-size:14px;border-bottom:1px solid var(--line);padding:6px 0}
 .banner{background:#fff3cd;color:#5c4400;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px;display:none}
 .search{margin:6px 0 6px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.gear{flex:none;width:48px;height:48px;padding:0;border-radius:50%;background:var(--card);color:var(--ink);border:1.5px solid var(--line);display:grid;place-items:center}
+.gear svg{width:26px;height:26px}
+.gear[aria-expanded=true]{background:var(--ink);color:var(--bg)}
+.settings{background:var(--card);border-radius:18px;padding:16px;margin:4px 0 18px}
+.srow{display:grid;grid-template-columns:minmax(0,1fr) 84px 52px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.srow:last-child{border:0}
+.srow input{text-align:right}
+.srow small{color:var(--mut);display:block;font-size:13px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div id="banner" class="banner"></div>
-  <h1>Freezer di casa</h1>
+  <div class="top"><h1>Freezer di casa</h1>
+    <button id="gear" class="gear" aria-label="Impostazioni" title="Impostazioni" aria-expanded="false" aria-controls="settings"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.3 7.3 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.3 7.3 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.3 7.3 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.3 7.3 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button></div>
   <p class="sub">Di' cosa metti o togli: lo catalogo e aggiorno l'inventario per tutta la famiglia.</p>
+  <section id="settings" class="settings" hidden>
+    <h2 style="margin-top:0">Impostazioni</h2>
+    <p class="meta">Dopo quanti mesi nel freezer un articolo finisce in «Da consumare presto». Valgono per tutta la famiglia.</p>
+    <div id="srows"></div>
+    <div class="acts"><button class="b1" id="ssave">Salva</button><button class="b2" id="sreset">Valori predefiniti</button><button class="b2" id="sclose">Chiudi</button></div>
+    <div class="msg" id="smsg" role="status"></div>
+  </section>
 
   <section class="voice" aria-label="Registra un movimento">
     <div class="vrow">
@@ -147,7 +164,8 @@ async function api(path,method='GET',body){
 }
 async function load(){
   try{const s=await api('/api/state');
-    if(!CATS.length){CATS=s.cats;CAT=Object.fromEntries(CATS.map(c=>[c.k,c]));$('mcat').innerHTML=CATS.map(c=>`<option value="${c.k}">${esc(c.n)}</option>`).join('');$('mdate').value=s.today;}
+    if(!CATS.length){$('mcat').innerHTML=s.cats.map(c=>`<option value="${c.k}">${esc(c.n)}</option>`).join('');$('mdate').value=s.today;}
+    CATS=s.cats;CAT=Object.fromEntries(CATS.map(c=>[c.k,c]));
     TODAY=s.today;items=s.items;moves=s.moves;me=s.me;ai=s.ai;banner('');
     if(editing===null)render();
   }catch(e){banner('Server non raggiungibile: '+e.message);}
@@ -258,6 +276,25 @@ $('preview').addEventListener('click',async e=>{
     $('vmsg').textContent=`Fatto: ${r.applied} moviment${r.applied===1?'o':'i'} registrat${r.applied===1?'o':'i'}.`;
     pending=null;$('preview').innerHTML='';$('txt').value='';base='';await load();
   }catch(err){$('vmsg').textContent='Errore: '+err.message;e.target.disabled=false;}
+});
+
+// ---- impostazioni
+function srows(useDefaults){
+  $('srows').innerHTML=CATS.map(c=>`<div class="srow"><label for="sm-${c.k}">${esc(c.n)}<small>predefinito ${c.d} mesi</small></label>
+    <input id="sm-${c.k}" data-k="${c.k}" type="number" inputmode="numeric" min="1" max="60" step="1" value="${useDefaults?c.d:c.m}"><span class="meta">mesi</span></div>`).join('');
+}
+function toggleSettings(open){$('settings').hidden=!open;$('gear').setAttribute('aria-expanded',open);$('smsg').textContent='';if(open){srows(false);$('settings').scrollIntoView({behavior:'smooth',block:'start'});}}
+$('gear').addEventListener('click',()=>toggleSettings($('settings').hidden));
+$('sclose').addEventListener('click',()=>toggleSettings(false));
+$('sreset').addEventListener('click',()=>{srows(true);$('smsg').textContent='Valori predefiniti inseriti: premi Salva per confermare.';});
+$('ssave').addEventListener('click',async()=>{
+  const months={};let bad=false;
+  for(const i of document.querySelectorAll('#srows input')){const v=Math.round(+i.value);if(!(v>=1&&v<=60)){bad=true;i.focus();break;}months[i.dataset.k]=v;}
+  if(bad){$('smsg').textContent='Inserisci un numero di mesi tra 1 e 60.';return;}
+  $('ssave').disabled=true;
+  try{await api('/api/settings','PUT',{months});await load();toggleSettings(false);$('vmsg').textContent='Impostazioni salvate.';}
+  catch(err){$('smsg').textContent='Errore: '+err.message;}
+  $('ssave').disabled=false;
 });
 
 ui();load();

@@ -1,5 +1,8 @@
 # Diario delle versioni
 
+## v1.2.0 — 2026-12-02
+- Pulsante Impostazioni: mesi consigliati per categoria modificabili e salvati nel database (condivisi tra utenti), con ripristino dei predefiniti
+
 ## v1.1.0 — 2026-12-02
 - Icone PNG per Android (192, 512 e maskable) e iOS (apple-touch-icon), favicon
 - Manifest e icone serviti senza login, così Android mostra l'icona nella schermata Home

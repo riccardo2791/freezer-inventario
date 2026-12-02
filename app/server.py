@@ -71,6 +71,7 @@ def init_db():
               id TEXT PRIMARY KEY, kind TEXT NOT NULL, item TEXT, name TEXT,
               cat TEXT, qty REAL, unit TEXT, date TEXT, text TEXT DEFAULT '',
               by_user TEXT DEFAULT '', at REAL);
+            CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
             """
         )
 
@@ -121,11 +122,26 @@ def take_out(con, iid, qty, user, date=None, text=""):
                  date or today(), text, user, time.time()))
 
 
+def get_months(con):
+    row = con.execute("SELECT value FROM settings WHERE key='months'").fetchone()
+    try:
+        return json.loads(row["value"]) if row else {}
+    except ValueError:
+        return {}
+
+
+def cats(con):
+    """Categorie con i mesi consigliati: valori salvati dall'utente, altrimenti predefiniti."""
+    months = get_months(con)
+    return [{**c, "d": c["m"], "m": months.get(c["k"], c["m"])} for c in CATS]
+
+
 def state(user):
     with db() as con:
         items = [dict(r) for r in con.execute("SELECT * FROM items ORDER BY in_date")]
         moves = [dict(r) for r in con.execute("SELECT * FROM moves ORDER BY at DESC LIMIT 200")]
-    return {"me": user, "items": items, "moves": moves, "cats": CATS,
+        categories = cats(con)
+    return {"me": user, "items": items, "moves": moves, "cats": categories,
             "ai": bool(API_KEY), "today": today()}
 
 
@@ -261,6 +277,19 @@ class H(BaseHTTPRequestHandler):
                         add_item(con, a, user, b.get("text", ""))
                         n += 1
                 return self.send(200, {"applied": n})
+            if method == "PUT" and path == "/api/settings":
+                months = self.body().get("months", {})
+                clean = {}
+                for k, v in months.items():
+                    if k not in CAT_KEYS:
+                        continue
+                    v = int(float(v))
+                    if not 1 <= v <= 60:
+                        raise ValueError("i mesi devono essere tra 1 e 60")
+                    clean[k] = v
+                con.execute("INSERT INTO settings(key,value) VALUES('months',?) "
+                            "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (json.dumps(clean),))
+                return self.send(200, {"ok": True, "cats": cats(con)})
             if method == "POST" and path == "/api/items":
                 return self.send(200, {"id": add_item(con, self.body(), user)})
             m = re.fullmatch(r"/api/items/([0-9a-f]{12})(/out)?", path)
@@ -298,6 +327,7 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self): self.handle_method("POST")
     def do_PATCH(self): self.handle_method("PATCH")
     def do_DELETE(self): self.handle_method("DELETE")
+    def do_PUT(self): self.handle_method("PUT")
 
 
 if __name__ == "__main__":
