@@ -39,6 +39,16 @@ API_KEY = os.environ.get("ANTHROPIC_API_KEY", "").strip()
 MODEL = os.environ.get("ANTHROPIC_MODEL", "claude-haiku-5-5")
 LOCK = threading.Lock()
 CAT_KEYS = {c["k"] for c in CATS}
+PUBLIC_FILES = {
+    "/manifest.webmanifest": "application/manifest+json",
+    "/icon.svg": "image/svg+xml",
+    "/icon-192.png": "image/png",
+    "/icon-512.png": "image/png",
+    "/icon-maskable-512.png": "image/png",
+    "/apple-touch-icon.png": "image/png",
+    "/favicon-32.png": "image/png",
+    "/favicon.ico": "image/png",
+}
 
 
 # ---------------------------------------------------------------- database
@@ -190,12 +200,12 @@ class H(BaseHTTPRequestHandler):
                 return u
         return None
 
-    def send(self, code, obj=None, ctype="application/json", raw=None):
+    def send(self, code, obj=None, ctype="application/json", raw=None, cache=False):
         data = raw if raw is not None else json.dumps(obj, ensure_ascii=False).encode()
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Cache-Control", "public, max-age=86400" if cache else "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.end_headers()
         self.wfile.write(data)
@@ -210,6 +220,10 @@ class H(BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         if path == "/healthz":
             return self.send(200, {"ok": True})
+        # icone e manifest senza login: Android li scarica senza credenziali
+        if method == "GET" and path in PUBLIC_FILES:
+            f = STATIC / path.lstrip("/")
+            return self.send(200, ctype=PUBLIC_FILES[path], raw=f.read_bytes(), cache=True)
         user = self.user()
         if user is None:
             self.send_response(401)
@@ -217,11 +231,8 @@ class H(BaseHTTPRequestHandler):
             self.send_header("Content-Length", "0")
             self.end_headers()
             return
-        if method == "GET" and path in ("/", "/index.html", "/manifest.webmanifest", "/icon.svg"):
-            f = STATIC / ("index.html" if path == "/" else path.lstrip("/"))
-            ctype = {".html": "text/html; charset=utf-8", ".svg": "image/svg+xml",
-                     ".webmanifest": "application/manifest+json"}[f.suffix]
-            return self.send(200, ctype=ctype, raw=f.read_bytes())
+        if method == "GET" and path in ("/", "/index.html"):
+            return self.send(200, ctype="text/html; charset=utf-8", raw=(STATIC / "index.html").read_bytes())
         if method == "GET" and path == "/api/state":
             return self.send(200, state(user))
         if method == "GET" and path == "/api/export":
