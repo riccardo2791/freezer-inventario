@@ -25,7 +25,7 @@ docker-compose.yml     stack per Portainer
 2. Se il repository è privato, il pacchetto su ghcr.io è privato: in Portainer aggiungi il registry
    *Registries > Add registry > Custom*, URL `ghcr.io`, utente GitHub e un token con permesso `read:packages`.
    In alternativa rendi pubblico il pacchetto (GitHub > Packages > Package settings).
-3. In Portainer: *Stacks > Add stack*, incolla `docker-compose.yml` (sostituendo `TUO-UTENTE`)
+3. In Portainer: *Stacks > Add stack*, incolla `docker-compose.yml`
    e nelle *Environment variables* imposta:
    - `FREEZER_USERS` = `riccardo:password,lavinia:password`
    - `ANTHROPIC_API_KEY` = facoltativa

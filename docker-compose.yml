@@ -2,8 +2,7 @@
 services:
   freezer:
     # Immagine costruita da GitHub Actions (vedi .github/workflows/docker.yml).
-    # Sostituisci TUO-UTENTE con il tuo nome utente GitHub, tutto minuscolo.
-    image: ghcr.io/TUO-UTENTE/freezer-inventario:latest
+    image: ghcr.io/riccardo2791/freezer-inventario:latest
     # In alternativa, per costruirla sul server dal repository, commenta "image" e usa:
     # build: .
     container_name: freezer
